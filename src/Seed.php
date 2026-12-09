@@ -2,8 +2,8 @@
 
 namespace Aternos\Creabit;
 
+use Aternos\Nbt\Exception\NbtException;
 use Aternos\Nbt\Tag\LongTag;
-use Exception;
 
 class Seed
 {
@@ -29,13 +29,10 @@ class Seed
      * Creates "seed" tag
      *
      * @return LongTag
-     * @throws Exception
+     * @throws NbtException
      */
     public function createTag():LongTag
     {
-        if($this->getValue() === null) {
-            throw new Exception("seed is null");
-        }
         $tag = new LongTag();
         $tag->setValue($this->seed);
         return $tag;

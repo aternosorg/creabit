@@ -101,7 +101,7 @@ class LevelDat
         ]);
         $root->setName("");
 
-        $writer =(new GZipCompressedStringWriter())->setFormat(NbtFormat::JAVA_EDITION);
+        $writer = new GZipCompressedStringWriter()->setFormat(NbtFormat::JAVA_EDITION);
         $root->write($writer);
         return $writer->getStringData();
     }
@@ -168,8 +168,8 @@ class LevelDat
             $compound->set($name, match (true) {
                 $value instanceof Tag => $value,
                 is_array($value) => static::compound($value),
-                is_int($value) => (new LongTag())->setValue($value),
-                is_string($value) => (new StringTag())->setValue($value),
+                is_int($value) => new LongTag()->setValue($value),
+                is_string($value) => new StringTag()->setValue($value),
             });
         }
         return $compound;

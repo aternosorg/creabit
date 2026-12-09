@@ -2,14 +2,16 @@
 
 namespace Aternos\Creabit;
 
+use Aternos\Nbt\Exception\NbtException;
 use Aternos\Nbt\IO\Reader\GZipCompressedStringReader;
 use Aternos\Nbt\IO\Writer\GZipCompressedStringWriter;
 use Aternos\Nbt\NbtFormat;
 use Aternos\Nbt\Tag\CompoundTag;
 use Aternos\Nbt\Tag\Tag;
-use Exception;
 use Aternos\Creabit\Enums\DimensionName;
 use Aternos\Creabit\Enums\DimensionType;
+use Aternos\Creabit\Exception\InvalidLevelDatException;
+use Aternos\Creabit\Exception\NothingToRepairException;
 
 
 class Creabit
@@ -20,14 +22,21 @@ class Creabit
 
     /**
      * @param string $fileContent
-     * @throws Exception
+     * @throws InvalidLevelDatException
      */
     public function __construct(string $fileContent)
     {
-        $reader = new GZipCompressedStringReader($fileContent, NbtFormat::JAVA_EDITION);
-        $tag = Tag::load($reader);
+        try {
+            $reader = new GZipCompressedStringReader($fileContent, NbtFormat::JAVA_EDITION);
+            $tag = Tag::load($reader);
+        } catch (NbtException $exception) {
+            throw new InvalidLevelDatException(
+                "The level.dat cannot be read as GZip compressed NBT data: " . $exception->getMessage(),
+                previous: $exception
+            );
+        }
         if (!($tag instanceof CompoundTag)) {
-            throw new Exception("Wrong tag type");
+            throw new InvalidLevelDatException("The root tag of the level.dat must be a compound tag, but is a " . $tag->getType()->getName());
         }
         $this->rootTag = $tag;
         $this->data = new Data($this->rootTag->getCompound("Data"));
@@ -35,7 +44,7 @@ class Creabit
 
     /**
      * @return void
-     * @throws Exception
+     * @throws NbtException
      */
     protected function updateDimensionsTag(): void
     {
@@ -91,12 +100,13 @@ class Creabit
 
     /**
      * @return string
-     * @throws Exception
+     * @throws NothingToRepairException
+     * @throws NbtException
      */
     public function repair(): string
     {
         if ($this->hasDimension(DimensionName::NETHER) && $this->hasDimension(DimensionName::END)){
-            throw new Exception("nothing to do here");
+            throw new NothingToRepairException("The level.dat already contains the nether and the end dimension");
         }
         if (!$this->hasDimension(DimensionName::NETHER)) {
             $this->addDimension(Dimension::newNether($this->data->getWorldGenSettings()->getSeed()));
@@ -105,7 +115,7 @@ class Creabit
             $this->addDimension(Dimension::newEnd($this->data->getWorldGenSettings()->getSeed()));
         }
         $this->updateDimensionsTag();
-        $writer = (new GZipCompressedStringWriter())->setFormat(NbtFormat::JAVA_EDITION);
+        $writer = new GZipCompressedStringWriter()->setFormat(NbtFormat::JAVA_EDITION);
         $this->rootTag->write($writer);
         return $writer->getStringData();
     }

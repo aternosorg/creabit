@@ -1,11 +1,11 @@
 {
     "name": "aternos/creabit",
-    "description": "This is a small Minecraft tool written in PHP to fix missing end or nether dimension compound tags in the level.dat file.",
+    "description": "Repairs Minecraft level.dat files with missing nether or end dimensions",
     "type": "library",
     "license": "MIT",
     "require": {
-        "php": ">=8.1",
-        "aternos/nbt": "^1.4.1",
+        "php": ">=8.4",
+        "aternos/nbt": "^2.0",
         "ext-readline": "*"
     },
     "require-dev": {

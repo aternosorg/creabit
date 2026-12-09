@@ -2,9 +2,9 @@
 
 namespace Aternos\Creabit;
 
+use Aternos\Nbt\Exception\NbtException;
 use Aternos\Nbt\Tag\CompoundTag;
 use Aternos\Nbt\Tag\StringTag;
-use Exception;
 use Aternos\Creabit\Enums\BiomeSourceType;
 
 class BiomeSource
@@ -93,7 +93,7 @@ class BiomeSource
      * Creates "biome_source" tag
      *
      * @return CompoundTag
-     * @throws Exception
+     * @throws NbtException
      */
     public function createTag(): CompoundTag
     {
@@ -103,7 +103,7 @@ class BiomeSource
             $tag["seed"] = $this->getSeed()->createTag();
         }
         if (isset($this->preset)) {
-            $tag["preset"] = (new StringTag())->setValue($this->getPreset()->getName());
+            $tag["preset"] = new StringTag()->setValue($this->getPreset()->getName());
         }
         return $tag;
     }

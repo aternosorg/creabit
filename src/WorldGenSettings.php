@@ -2,8 +2,8 @@
 
 namespace Aternos\Creabit;
 
+use Aternos\Nbt\Exception\NbtException;
 use Aternos\Nbt\Tag\CompoundTag;
-use Exception;
 
 class WorldGenSettings
 {
@@ -13,7 +13,6 @@ class WorldGenSettings
 
     /**
      * @param CompoundTag $tag
-     * @throws Exception
      */
     public function __construct(CompoundTag $tag)
     {
@@ -41,7 +40,7 @@ class WorldGenSettings
      * Creates "WorldGenSettings" tag
      *
      * @return CompoundTag
-     * @throws Exception
+     * @throws NbtException
      */
     public function createTag(): CompoundTag
     {
