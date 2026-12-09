@@ -1,0 +1,27 @@
+name: Tests
+
+on:
+  push:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    name: Run tests on PHP ${{ matrix.php-version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: [ '8.4', '8.5', '8.6' ]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+
+      - name: Install composer dependencies
+        uses: "ramsey/composer-install@v3"
+
+      - name: Run phpunit tests
+        run: composer run test

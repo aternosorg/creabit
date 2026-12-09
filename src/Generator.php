@@ -72,7 +72,7 @@ class Generator
         SettingsType $settingsType,
         BiomeSourceType $biomeSourceType,
         Seed $seed,
-        Preset $preset = null
+        ?Preset $preset = null
     ): static
     {
         $generator = new static();
