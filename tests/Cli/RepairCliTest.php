@@ -1,9 +1,13 @@
 <?php
 
-namespace Aternos\Creabit\Tests;
+namespace Aternos\Creabit\Tests\Cli;
 
 use Aternos\Creabit\Enums\DimensionName;
+use Aternos\Creabit\Tests\Support\Fixtures;
+use Aternos\Creabit\Tests\Support\LevelDat;
+use Aternos\Creabit\Tests\Support\NbtAssertions;
 use Exception;
+use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -11,6 +15,8 @@ use PHPUnit\Framework\TestCase;
  */
 class RepairCliTest extends TestCase
 {
+    use NbtAssertions;
+
     protected string $directory;
 
     protected function setUp(): void
@@ -28,6 +34,31 @@ class RepairCliTest extends TestCase
     }
 
     /**
+     * Gets the path of a file in the temporary directory of the test
+     *
+     * @param string $name e.g. "level.dat"
+     * @return string
+     */
+    protected function path(string $name): string
+    {
+        return $this->directory . "/" . $name;
+    }
+
+    /**
+     * Writes a file into the temporary directory of the test
+     *
+     * @param string $name e.g. "level.dat"
+     * @param string $content
+     * @return string the path of the file
+     */
+    protected function writeFile(string $name, string $content): string
+    {
+        $path = $this->path($name);
+        file_put_contents($path, $content);
+        return $path;
+    }
+
+    /**
      * @param string[] $arguments
      * @param string $input written to STDIN of the process
      * @param string[] $phpOptions options for the PHP binary, e.g. ["-d", "disable_functions=readline"]
@@ -35,7 +66,7 @@ class RepairCliTest extends TestCase
      */
     protected function runRepair(array $arguments, string $input = "", array $phpOptions = []): array
     {
-        $command = array_merge([PHP_BINARY], $phpOptions, [dirname(__DIR__) . "/repair.php"], $arguments);
+        $command = array_merge([PHP_BINARY], $phpOptions, [dirname(__DIR__, 2) . "/repair.php"], $arguments);
         $process = proc_open($command, [0 => ["pipe", "r"], 1 => ["pipe", "w"], 2 => ["pipe", "w"]], $pipes, $this->directory);
         fwrite($pipes[0], $input);
         fclose($pipes[0]);
@@ -51,11 +82,8 @@ class RepairCliTest extends TestCase
      */
     public function testRepairWritesRepairedFile(): void
     {
-        $input = $this->directory . "/level.dat";
-        $output = $this->directory . "/repaired.dat";
-        file_put_contents($input, LevelDat::build([
-            DimensionName::OVERWORLD->value => LevelDat::overworld(),
-        ]));
+        $input = $this->writeFile("level.dat", LevelDat::withVanillaDimensions(DimensionName::OVERWORLD));
+        $output = $this->path("repaired.dat");
 
         $result = $this->runRepair([$input, $output]);
 
@@ -74,7 +102,7 @@ class RepairCliTest extends TestCase
 
     public function testRepairFailsForMissingInputFile(): void
     {
-        $result = $this->runRepair([$this->directory . "/missing.dat"]);
+        $result = $this->runRepair([$this->path("missing.dat")]);
 
         $this->assertSame(1, $result["exitCode"]);
         $this->assertStringContainsString("missing.dat does not exist", $result["stderr"]);
@@ -82,8 +110,7 @@ class RepairCliTest extends TestCase
 
     public function testRepairFailsForInvalidInputFile(): void
     {
-        $input = $this->directory . "/level.dat";
-        file_put_contents($input, "not a level.dat");
+        $input = $this->writeFile("level.dat", "not a level.dat");
 
         $result = $this->runRepair([$input]);
 
@@ -92,13 +119,12 @@ class RepairCliTest extends TestCase
             "cannot repair " . $input . ": The level.dat cannot be read as GZip compressed NBT data",
             $result["stderr"]
         );
-        $this->assertFileDoesNotExist($this->directory . "/new_level.dat");
+        $this->assertFileDoesNotExist($this->path("new_level.dat"));
     }
 
     public function testRepairFailsForEmptyInputFile(): void
     {
-        $input = $this->directory . "/level.dat";
-        file_put_contents($input, "");
+        $input = $this->writeFile("level.dat", "");
 
         $result = $this->runRepair([$input]);
 
@@ -111,12 +137,11 @@ class RepairCliTest extends TestCase
      */
     public function testRepairFailsWhenThereIsNothingToRepair(): void
     {
-        $input = $this->directory . "/level.dat";
-        file_put_contents($input, LevelDat::build([
-            DimensionName::OVERWORLD->value => LevelDat::overworld(),
-            DimensionName::NETHER->value => LevelDat::nether(),
-            DimensionName::END->value => LevelDat::end(),
-        ]));
+        $input = $this->writeFile("level.dat", LevelDat::withVanillaDimensions(
+            DimensionName::OVERWORLD,
+            DimensionName::NETHER,
+            DimensionName::END
+        ));
 
         $result = $this->runRepair([$input]);
 
@@ -126,7 +151,7 @@ class RepairCliTest extends TestCase
             $result["stderr"]
         );
         $this->assertStringNotContainsString("Stack trace", $result["stderr"] . $result["stdout"]);
-        $this->assertFileDoesNotExist($this->directory . "/new_level.dat");
+        $this->assertFileDoesNotExist($this->path("new_level.dat"));
     }
 
     /**
@@ -134,12 +159,8 @@ class RepairCliTest extends TestCase
      */
     public function testRepairWritesToNumberedFileIfExistingOutputFileShouldBeKept(): void
     {
-        $input = $this->directory . "/level.dat";
-        $output = $this->directory . "/repaired.dat";
-        file_put_contents($input, LevelDat::build([
-            DimensionName::OVERWORLD->value => LevelDat::overworld(),
-        ]));
-        file_put_contents($output, "existing");
+        $input = $this->writeFile("level.dat", LevelDat::withVanillaDimensions(DimensionName::OVERWORLD));
+        $output = $this->writeFile("repaired.dat", "existing");
 
         $result = $this->runRepair([$input, $output], "n\n");
 
@@ -153,12 +174,8 @@ class RepairCliTest extends TestCase
      */
     public function testRepairOverwritesExistingOutputFileIfConfirmed(): void
     {
-        $input = $this->directory . "/level.dat";
-        $output = $this->directory . "/repaired.dat";
-        file_put_contents($input, LevelDat::build([
-            DimensionName::OVERWORLD->value => LevelDat::overworld(),
-        ]));
-        file_put_contents($output, "existing");
+        $input = $this->writeFile("level.dat", LevelDat::withVanillaDimensions(DimensionName::OVERWORLD));
+        $output = $this->writeFile("repaired.dat", "existing");
 
         $result = $this->runRepair([$input, $output], "y\n");
 
@@ -174,12 +191,8 @@ class RepairCliTest extends TestCase
      */
     public function testRepairAsksWhetherToOverwriteWithoutReadline(): void
     {
-        $input = $this->directory . "/level.dat";
-        $output = $this->directory . "/repaired.dat";
-        file_put_contents($input, LevelDat::build([
-            DimensionName::OVERWORLD->value => LevelDat::overworld(),
-        ]));
-        file_put_contents($output, "existing");
+        $input = $this->writeFile("level.dat", LevelDat::withVanillaDimensions(DimensionName::OVERWORLD));
+        $output = $this->writeFile("repaired.dat", "existing");
 
         $result = $this->runRepair([$input, $output], "n\n", ["-d", "disable_functions=readline"]);
 
@@ -192,22 +205,20 @@ class RepairCliTest extends TestCase
     /**
      * @throws Exception
      */
+    #[TestDox('Repair writes level.dat of the newest repairable version')]
     public function testRepairWritesRealLevelDatOfNewestRepairableVersion(): void
     {
-        $versions = RealLevelDat::repairableVersions();
-        $version = end($versions);
-        $original = RealLevelDat::content($version);
+        $original = Fixtures::content(Fixtures::NEWEST_REPAIRABLE);
         $missingDimensions = [DimensionName::NETHER->value, DimensionName::END->value];
-        $input = $this->directory . "/level.dat";
-        $output = $this->directory . "/repaired.dat";
-        file_put_contents($input, RealLevelDat::withoutDimensions($original, $missingDimensions));
+        $input = $this->writeFile("level.dat", LevelDat::withoutDimensions($original, $missingDimensions));
+        $output = $this->path("repaired.dat");
 
         $result = $this->runRepair([$input, $output]);
 
         $this->assertSame(0, $result["exitCode"], $result["stderr"]);
-        $this->assertSame(
-            RealLevelDat::typedValues(LevelDat::readDimensions($original)),
-            RealLevelDat::typedValues(LevelDat::readDimensions(file_get_contents($output)))
+        $this->assertSameTag(
+            LevelDat::readDimensions($original),
+            LevelDat::readDimensions(file_get_contents($output))
         );
     }
 }
