@@ -2,8 +2,8 @@
 
 namespace Aternos\Creabit;
 
+use Aternos\Nbt\Exception\NbtException;
 use Aternos\Nbt\Tag\CompoundTag;
-use Exception;
 
 class Data
 {
@@ -11,7 +11,6 @@ class Data
 
     /**
      * @param CompoundTag $tag
-     * @throws Exception
      */
     public function __construct(CompoundTag $tag)
     {
@@ -30,7 +29,7 @@ class Data
      * Creates "Data" tag
      *
      * @return CompoundTag
-     * @throws Exception
+     * @throws NbtException
      */
     public function createTag(): CompoundTag
     {

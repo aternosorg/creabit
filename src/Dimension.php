@@ -2,8 +2,8 @@
 
 namespace Aternos\Creabit;
 
+use Aternos\Nbt\Exception\NbtException;
 use Aternos\Nbt\Tag\CompoundTag;
-use Exception;
 use Aternos\Creabit\Enums\BiomeSourceType;
 use Aternos\Creabit\Enums\DimensionType;
 use Aternos\Creabit\Enums\GeneratorType;
@@ -44,7 +44,7 @@ class Dimension
         BiomeSourceType $biomeSourceType,
         Seed            $seed,
         ?Preset         $preset = null
-    ): Dimension
+    ): static
     {
         $dimension = new static();
         $dimension->setName($name);
@@ -86,10 +86,10 @@ class Dimension
     /**
      * Constructor Nether
      *
-     * @param $seed
+     * @param Seed $seed
      * @return static
      */
-    public static function newNether($seed): static
+    public static function newNether(Seed $seed): static
     {
         return static::new(
             DimensionType::NETHER->value,
@@ -183,7 +183,7 @@ class Dimension
      * Creates "dimension" tag
      *
      * @return CompoundTag
-     * @throws Exception
+     * @throws NbtException
      */
     public function createTag(): CompoundTag
     {

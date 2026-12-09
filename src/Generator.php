@@ -2,8 +2,8 @@
 
 namespace Aternos\Creabit;
 
+use Aternos\Nbt\Exception\NbtException;
 use Aternos\Nbt\Tag\CompoundTag;
-use Exception;
 use Aternos\Creabit\Enums\BiomeSourceType;
 use Aternos\Creabit\Enums\GeneratorType;
 use Aternos\Creabit\Enums\SettingsType;
@@ -120,7 +120,7 @@ class Generator
      * Creates "generator" tag
      *
      * @return CompoundTag
-     * @throws Exception
+     * @throws NbtException
      */
     public function createTag(): CompoundTag
     {

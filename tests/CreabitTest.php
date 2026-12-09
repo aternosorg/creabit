@@ -4,6 +4,8 @@ namespace Aternos\Creabit\Tests;
 
 use Aternos\Creabit\Creabit;
 use Aternos\Creabit\Enums\DimensionName;
+use Aternos\Creabit\Exception\InvalidLevelDatException;
+use Aternos\Creabit\Exception\NothingToRepairException;
 use Exception;
 use PHPUnit\Framework\TestCase;
 
@@ -169,9 +171,20 @@ class CreabitTest extends TestCase
             DimensionName::END->value => LevelDat::end(),
         ]);
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage("nothing to do here");
+        $this->expectException(NothingToRepairException::class);
+        $this->expectExceptionMessage("The level.dat already contains the nether and the end dimension");
 
         new Creabit($levelDat)->repair();
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testConstructorThrowsOnDataThatIsNoLevelDat(): void
+    {
+        $this->expectException(InvalidLevelDatException::class);
+        $this->expectExceptionMessage("The level.dat cannot be read as GZip compressed NBT data");
+
+        new Creabit("not a level.dat");
     }
 }
