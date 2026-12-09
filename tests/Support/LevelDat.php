@@ -4,10 +4,14 @@ namespace Aternos\Creabit\Tests\Support;
 
 use Aternos\Creabit\Enums\DimensionName;
 use Aternos\Nbt\Tag\CompoundTag;
+use Aternos\Nbt\Tag\IntTag;
 use Exception;
 
 /**
- * Builds level.dat files in memory and reads or removes their dimensions
+ * Builds level.dat and world_gen_settings.dat files in memory and reads or removes their dimensions
+ *
+ * Minecraft 26.1 and newer store the dimensions in data/minecraft/world_gen_settings.dat instead of the level.dat,
+ * the methods that read or remove dimensions work with both files.
  */
 class LevelDat
 {
@@ -128,7 +132,29 @@ class LevelDat
     }
 
     /**
-     * Reads the "dimensions" tag of the content of a level.dat file
+     * Builds the content of a world_gen_settings.dat file as Minecraft 26.1 and newer write it
+     *
+     * @param array<string, CompoundTag> $dimensions dimension tags by dimension name, e.g. "minecraft:overworld"
+     * @param int|null $dataVersion the "DataVersion" in the root tag, none if null
+     * @return string
+     * @throws Exception
+     */
+    public static function buildWorldGenSettingsDat(array $dimensions, ?int $dataVersion = null): string
+    {
+        $root = [
+            "data" => [
+                "seed" => static::SEED,
+                "dimensions" => $dimensions,
+            ],
+        ];
+        if ($dataVersion !== null) {
+            $root["DataVersion"] = new IntTag()->setValue($dataVersion);
+        }
+        return Nbt::write(Nbt::compound($root));
+    }
+
+    /**
+     * Reads the "dimensions" tag of the content of a level.dat or world_gen_settings.dat file
      *
      * @param string $content
      * @return CompoundTag
@@ -140,7 +166,7 @@ class LevelDat
     }
 
     /**
-     * Removes dimensions from the content of a level.dat file
+     * Removes dimensions from the content of a level.dat or world_gen_settings.dat file
      *
      * @param string $content
      * @param string[] $dimensionNames e.g. ["minecraft:the_nether"]
@@ -155,7 +181,7 @@ class LevelDat
     }
 
     /**
-     * Removes dimensions from the "dimensions" tag of the root tag of a level.dat
+     * Removes dimensions from the "dimensions" tag of the root tag of a level.dat or world_gen_settings.dat
      *
      * @param CompoundTag $root
      * @param string[] $dimensionNames e.g. ["minecraft:the_nether"]
@@ -170,13 +196,18 @@ class LevelDat
     }
 
     /**
-     * Gets the "dimensions" tag of the root tag of a level.dat
+     * Gets the "dimensions" tag of the root tag of a level.dat ("Data.WorldGenSettings.dimensions")
+     * or of a world_gen_settings.dat ("data.dimensions")
      *
      * @param CompoundTag $root
      * @return CompoundTag
      */
     protected static function dimensions(CompoundTag $root): CompoundTag
     {
-        return $root->getCompound("Data")->getCompound("WorldGenSettings")->getCompound("dimensions");
+        $levelData = $root->getCompound("Data");
+        if ($levelData !== null) {
+            return $levelData->getCompound("WorldGenSettings")->getCompound("dimensions");
+        }
+        return $root->getCompound("data")->getCompound("dimensions");
     }
 }

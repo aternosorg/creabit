@@ -6,6 +6,7 @@ use Aternos\Creabit\Exception\InvalidLevelDatException;
 use Aternos\Nbt\Tag\CompoundTag;
 use Aternos\Creabit\Enums\DimensionName;
 use Aternos\Creabit\Enums\DimensionType;
+use Aternos\Creabit\Enums\WorldGenSettingsFile;
 
 class DimensionList
 {
@@ -15,15 +16,17 @@ class DimensionList
     protected array $dimensions = [];
 
     /**
-     * @param CompoundTag $tag
+     * @param CompoundTag $tag the "dimensions" tag
+     * @param WorldGenSettingsFile $file the file that the tag is from, which the error messages name
      * @throws InvalidLevelDatException
      */
-    public function __construct(CompoundTag $tag)
+    public function __construct(CompoundTag $tag, WorldGenSettingsFile $file = WorldGenSettingsFile::LEVEL_DAT)
     {
         foreach ($tag as $tagName => $tagValue) {
             if (!($tagValue instanceof CompoundTag)) {
                 throw new InvalidLevelDatException(
-                    'The dimension "' . $tagName . '" in "dimensions" of the level.dat is no compound tag'
+                    'The dimension "' . $tagName . '" in "dimensions" of the ' . $file->getFileName()
+                    . ' is no compound tag'
                 );
             }
             $dimension = Dimension::newFromTag($tagName, $tagValue);

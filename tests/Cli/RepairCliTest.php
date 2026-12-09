@@ -8,6 +8,7 @@ use Aternos\Creabit\Tests\Support\LevelDat;
 use Aternos\Creabit\Tests\Support\NbtAssertions;
 use Exception;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -27,10 +28,25 @@ class RepairCliTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (glob($this->directory . "/*") as $file) {
-            unlink($file);
+        $this->removeDirectory($this->directory);
+    }
+
+    /**
+     * Removes a directory with all files and directories in it
+     *
+     * @param string $directory
+     * @return void
+     */
+    protected function removeDirectory(string $directory): void
+    {
+        foreach (glob($directory . "/*") as $path) {
+            if (is_dir($path)) {
+                $this->removeDirectory($path);
+            } else {
+                unlink($path);
+            }
         }
-        rmdir($this->directory);
+        rmdir($directory);
     }
 
     /**
@@ -45,15 +61,18 @@ class RepairCliTest extends TestCase
     }
 
     /**
-     * Writes a file into the temporary directory of the test
+     * Writes a file into the temporary directory of the test, missing directories in the name are created
      *
-     * @param string $name e.g. "level.dat"
+     * @param string $name e.g. "level.dat" or "world/level.dat"
      * @param string $content
      * @return string the path of the file
      */
     protected function writeFile(string $name, string $content): string
     {
         $path = $this->path($name);
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), recursive: true);
+        }
         file_put_contents($path, $content);
         return $path;
     }
@@ -92,6 +111,36 @@ class RepairCliTest extends TestCase
         $this->assertCount(3, LevelDat::readDimensions(file_get_contents($output)));
     }
 
+    /**
+     * Without an output file, the repaired file is written to the current directory as "new_" and the input file name,
+     * not next to the input file
+     *
+     * @param string $inputPath relative to the current directory of repair.php
+     * @param string $inputName
+     * @throws Exception
+     */
+    #[TestDox('Repair without output file writes $inputPath to new_$inputName in the current directory')]
+    #[TestWith(["world/level.dat", "level.dat"])]
+    #[TestWith(["world/data/minecraft/world_gen_settings.dat", "world_gen_settings.dat"])]
+    public function testRepairWithoutOutputFileWritesToNewFileInCurrentDirectory(
+        string $inputPath,
+        string $inputName
+    ): void
+    {
+        $input = $this->writeFile($inputPath, match ($inputName) {
+            "level.dat" => LevelDat::withVanillaDimensions(DimensionName::OVERWORLD),
+            "world_gen_settings.dat" => LevelDat::buildWorldGenSettingsDat(
+                [DimensionName::OVERWORLD->value => LevelDat::overworld()]
+            ),
+        });
+
+        $result = $this->runRepair([$input]);
+
+        $this->assertSame(0, $result["exitCode"], $result["stderr"]);
+        $this->assertCount(3, LevelDat::readDimensions(file_get_contents($this->path("new_" . $inputName))));
+        $this->assertFileDoesNotExist(dirname($input) . "/new_" . $inputName);
+    }
+
     public function testRepairFailsWithoutArguments(): void
     {
         $result = $this->runRepair([]);
@@ -116,7 +165,8 @@ class RepairCliTest extends TestCase
 
         $this->assertSame(1, $result["exitCode"]);
         $this->assertStringContainsString(
-            "cannot repair " . $input . ": The level.dat cannot be read as GZip compressed NBT data",
+            "cannot repair " . $input . ": "
+            . "The level.dat or world_gen_settings.dat cannot be read as GZip compressed NBT data",
             $result["stderr"]
         );
         $this->assertFileDoesNotExist($this->path("new_level.dat"));
@@ -129,7 +179,7 @@ class RepairCliTest extends TestCase
         $result = $this->runRepair([$input]);
 
         $this->assertSame(1, $result["exitCode"]);
-        $this->assertStringContainsString("The level.dat cannot be read", $result["stderr"]);
+        $this->assertStringContainsString("The level.dat or world_gen_settings.dat cannot be read", $result["stderr"]);
     }
 
     /**
@@ -205,12 +255,32 @@ class RepairCliTest extends TestCase
     /**
      * @throws Exception
      */
-    #[TestDox('Repair writes level.dat of the newest repairable version')]
-    public function testRepairWritesRealLevelDatOfNewestRepairableVersion(): void
+    #[TestDox('Repair writes level.dat of the newest version with the dimensions in the level.dat')]
+    public function testRepairWritesRealLevelDatOfNewestVersionWithDimensionsInLevelDat(): void
     {
-        $original = Fixtures::content(Fixtures::NEWEST_REPAIRABLE);
+        $original = Fixtures::content(Fixtures::NEWEST_WITH_DIMENSIONS_IN_LEVEL_DAT);
         $missingDimensions = [DimensionName::NETHER->value, DimensionName::END->value];
         $input = $this->writeFile("level.dat", LevelDat::withoutDimensions($original, $missingDimensions));
+        $output = $this->path("repaired.dat");
+
+        $result = $this->runRepair([$input, $output]);
+
+        $this->assertSame(0, $result["exitCode"], $result["stderr"]);
+        $this->assertSameTag(
+            LevelDat::readDimensions($original),
+            LevelDat::readDimensions(file_get_contents($output))
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
+    #[TestDox('Repair writes world_gen_settings.dat of the newest repairable version')]
+    public function testRepairWritesRealWorldGenSettingsDatOfNewestRepairableVersion(): void
+    {
+        $original = Fixtures::worldGenSettingsDatContent(Fixtures::NEWEST_REPAIRABLE);
+        $missingDimensions = [DimensionName::NETHER->value, DimensionName::END->value];
+        $input = $this->writeFile("world_gen_settings.dat", LevelDat::withoutDimensions($original, $missingDimensions));
         $output = $this->path("repaired.dat");
 
         $result = $this->runRepair([$input, $output]);

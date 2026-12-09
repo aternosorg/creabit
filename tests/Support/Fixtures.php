@@ -5,7 +5,8 @@ namespace Aternos\Creabit\Tests\Support;
 use Aternos\Creabit\Enums\DimensionFormat;
 
 /**
- * Lists and reads the level.dat files that Minecraft servers wrote, see tests/Fixtures/README.md
+ * Lists and reads the level.dat and world_gen_settings.dat files that Minecraft servers wrote,
+ * see tests/Fixtures/README.md
  *
  * Every folder in tests/Fixtures must be listed in exactly one of the lists below,
  * RealLevelDatTest fails for a folder that is missing in the lists and for a listed version without a folder.
@@ -45,6 +46,8 @@ class Fixtures
 
     /**
      * Versions from 26.1 on, which store the dimensions in data/minecraft/world_gen_settings.dat
+     *
+     * They write the dimensions like the versions in NO_SEEDS_IN_DIMENSIONS.
      */
     public const array WORLD_GEN_SETTINGS_DAT = [
         "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4",
@@ -53,7 +56,12 @@ class Fixtures
     /**
      * The newest version that creabit can repair
      */
-    public const string NEWEST_REPAIRABLE = "1.21.11";
+    public const string NEWEST_REPAIRABLE = "26.4";
+
+    /**
+     * The newest version that stores the dimensions in the level.dat
+     */
+    public const string NEWEST_WITH_DIMENSIONS_IN_LEVEL_DAT = "1.21.11";
 
     /**
      * Gets all listed versions, oldest first
@@ -62,11 +70,12 @@ class Fixtures
      */
     public static function all(): array
     {
-        return array_merge(static::BEFORE_WORLD_GEN_SETTINGS, static::repairable(), static::WORLD_GEN_SETTINGS_DAT);
+        return array_merge(static::BEFORE_WORLD_GEN_SETTINGS, static::repairable());
     }
 
     /**
-     * Gets the versions that store the dimensions in the level.dat, so creabit can repair them, oldest first
+     * Gets the versions that store the dimensions in the level.dat or in the world_gen_settings.dat,
+     * so creabit can repair them, oldest first
      *
      * @return string[]
      */
@@ -75,7 +84,8 @@ class Fixtures
         return array_merge(
             static::SEEDS_IN_ALL_DIMENSIONS,
             static::SEED_IN_END_BIOME_SOURCE,
-            static::NO_SEEDS_IN_DIMENSIONS
+            static::NO_SEEDS_IN_DIMENSIONS,
+            static::WORLD_GEN_SETTINGS_DAT
         );
     }
 
@@ -110,6 +120,7 @@ class Fixtures
             [DimensionFormat::MINECRAFT_1_16, static::SEEDS_IN_ALL_DIMENSIONS],
             [DimensionFormat::MINECRAFT_1_18, static::SEED_IN_END_BIOME_SOURCE],
             [DimensionFormat::MINECRAFT_1_19, static::NO_SEEDS_IN_DIMENSIONS],
+            [DimensionFormat::MINECRAFT_1_19, static::WORLD_GEN_SETTINGS_DAT],
         ];
         $dataSets = [];
         foreach ($versionsByFormat as [$format, $versions]) {
@@ -141,7 +152,8 @@ class Fixtures
     }
 
     /**
-     * Gets the path of the folder that holds a folder with a level.dat for every version
+     * Gets the path of the folder that holds a folder with a level.dat for every version,
+     * from 26.1 on with a world_gen_settings.dat next to it
      *
      * @return string
      */
@@ -159,6 +171,43 @@ class Fixtures
     public static function content(string $version): string
     {
         return file_get_contents(static::directory() . "/" . $version . "/level.dat");
+    }
+
+    /**
+     * Reads the content of the world_gen_settings.dat file of a Minecraft version from 26.1 on
+     *
+     * @param string $version e.g. "26.1"
+     * @return string
+     */
+    public static function worldGenSettingsDatContent(string $version): string
+    {
+        return file_get_contents(static::worldGenSettingsDatPath($version));
+    }
+
+    /**
+     * Gets the path of the world_gen_settings.dat file of a Minecraft version from 26.1 on
+     *
+     * @param string $version e.g. "26.1"
+     * @return string
+     */
+    public static function worldGenSettingsDatPath(string $version): string
+    {
+        return static::directory() . "/" . $version . "/world_gen_settings.dat";
+    }
+
+    /**
+     * Reads the content of the file that holds the dimensions of a Minecraft version, which creabit repairs:
+     * the world_gen_settings.dat from 26.1 on, the level.dat before
+     *
+     * @param string $version e.g. "1.21.11" or "26.1"
+     * @return string
+     */
+    public static function contentWithDimensions(string $version): string
+    {
+        if (in_array($version, static::WORLD_GEN_SETTINGS_DAT, true)) {
+            return static::worldGenSettingsDatContent($version);
+        }
+        return static::content($version);
     }
 
     /**

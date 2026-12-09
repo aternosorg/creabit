@@ -38,7 +38,7 @@ trait NbtAssertions
     }
 
     /**
-     * Asserts the names of the dimensions in the content of a level.dat file, in this order
+     * Asserts the names of the dimensions in the content of a level.dat or world_gen_settings.dat file, in this order
      *
      * @param string[] $expected e.g. ["minecraft:overworld", "minecraft:the_nether"]
      * @param string $levelDat

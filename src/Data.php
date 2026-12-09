@@ -44,7 +44,8 @@ class Data
     /**
      * Explains a missing "WorldGenSettings" tag by the Minecraft version that wrote the level.dat
      *
-     * Before 1.16 the level.dat had no "WorldGenSettings", from 26.1 on it moved into its own file.
+     * Before 1.16 the level.dat had no "WorldGenSettings", from 26.1 on it moved into its own file,
+     * which creabit repairs instead.
      * Level.dat files without a data version are from versions before 1.9.
      *
      * @param CompoundTag $tag
@@ -57,7 +58,7 @@ class Data
             return "worlds from Minecraft versions before 1.16 cannot be repaired";
         }
         return "Minecraft 26.1 and newer store the world generation settings in data/minecraft/world_gen_settings.dat, "
-            . "which creabit cannot repair yet";
+            . "repair that file instead";
     }
 
     /**
