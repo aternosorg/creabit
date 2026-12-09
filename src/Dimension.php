@@ -43,7 +43,7 @@ class Dimension
         SettingsType    $settingsType,
         BiomeSourceType $biomeSourceType,
         Seed            $seed,
-        Preset          $preset = null
+        ?Preset         $preset = null
     ): Dimension
     {
         $dimension = new static();

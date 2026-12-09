@@ -52,7 +52,7 @@ class BiomeSource
      * @param Preset|null $preset
      * @return static
      */
-    public static function new(BiomeSourceType $type, Seed $seed = null, Preset $preset = null): static
+    public static function new(BiomeSourceType $type, ?Seed $seed = null, ?Preset $preset = null): static
     {
         $biomeSource = new static();
         $biomeSource->type = Type::newBiomeSourceType($type);
