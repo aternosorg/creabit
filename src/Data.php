@@ -2,19 +2,51 @@
 
 namespace Aternos\Creabit;
 
-use Aternos\Nbt\Exception\NbtException;
+use Aternos\Creabit\Exception\InvalidLevelDatException;
 use Aternos\Nbt\Tag\CompoundTag;
 
 class Data
 {
+    /**
+     * The data version of Minecraft 1.16, the first version with "WorldGenSettings" in the level.dat
+     */
+    protected const int DATA_VERSION_1_16 = 2566;
+
     protected WorldGenSettings $worldGenSettings;
 
     /**
      * @param CompoundTag $tag
+     * @throws InvalidLevelDatException
      */
     public function __construct(CompoundTag $tag)
     {
-        $this->worldGenSettings = new WorldGenSettings($tag->getCompound("WorldGenSettings"));
+        $worldGenSettingsTag = $tag->getCompound("WorldGenSettings");
+        if ($worldGenSettingsTag === null) {
+            throw new InvalidLevelDatException(
+                'The level.dat has no "WorldGenSettings" compound tag in "Data", '
+                . static::getReasonForMissingWorldGenSettings($tag)
+            );
+        }
+        $this->worldGenSettings = new WorldGenSettings($worldGenSettingsTag);
+    }
+
+    /**
+     * Explains a missing "WorldGenSettings" tag by the Minecraft version that wrote the level.dat
+     *
+     * Before 1.16 the level.dat had no "WorldGenSettings", from 26.1 on it moved into its own file.
+     * Level.dat files without a data version are from versions before 1.9.
+     *
+     * @param CompoundTag $tag
+     * @return string
+     */
+    protected static function getReasonForMissingWorldGenSettings(CompoundTag $tag): string
+    {
+        $dataVersion = $tag->getInt("DataVersion")?->getValue();
+        if ($dataVersion === null || $dataVersion < static::DATA_VERSION_1_16) {
+            return "worlds from Minecraft versions before 1.16 cannot be repaired";
+        }
+        return "Minecraft 26.1 and newer store the world generation settings in data/minecraft/world_gen_settings.dat, "
+            . "which creabit cannot repair yet";
     }
 
     /**
@@ -23,18 +55,5 @@ class Data
     public function getWorldGenSettings(): WorldGenSettings
     {
         return $this->worldGenSettings;
-    }
-
-    /**
-     * Creates "Data" tag
-     *
-     * @return CompoundTag
-     * @throws NbtException
-     */
-    public function createTag(): CompoundTag
-    {
-        $tag = new CompoundTag();
-        $tag["WorldGenSettings"] = $this->getWorldGenSettings()->createTag();
-        return $tag;
     }
 }
