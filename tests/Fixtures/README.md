@@ -1,7 +1,9 @@
 # Fixtures
 
 Each folder holds the `level.dat` of a world that a vanilla Minecraft server of that version created.
-The folder name is the version, `RealLevelDatTest` runs its tests for every folder, so a new version only needs a new folder.
+The folder name is the version.
+`tests/Support/Fixtures.php` lists every version in the group of what it writes, see below, and `tests/RealWorld/RealLevelDatTest.php` runs its tests for every listed version.
+A new version needs a new folder and an entry in that list, a test fails for a folder that is not listed.
 
 ## How they were made
 

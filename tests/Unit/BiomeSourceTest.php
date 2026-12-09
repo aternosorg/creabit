@@ -1,15 +1,17 @@
 <?php
 
-namespace Aternos\Creabit\Tests;
+namespace Aternos\Creabit\Tests\Unit;
 
 use Aternos\Creabit\BiomeSource;
 use Aternos\Creabit\Creabit;
 use Aternos\Creabit\Enums\BiomeSourceType;
 use Aternos\Creabit\Enums\DimensionName;
+use Aternos\Creabit\Tests\Support\LevelDat;
+use Aternos\Creabit\Tests\Support\Nbt;
 use Exception;
 use PHPUnit\Framework\TestCase;
 
-class DimensionTest extends TestCase
+class BiomeSourceTest extends TestCase
 {
     public function testBiomeSourceWithoutSeedAndPresetReturnsNull(): void
     {
@@ -25,7 +27,7 @@ class DimensionTest extends TestCase
     public function testBiomeSourceWithoutTypeCanBeRead(): void
     {
         $creabit = new Creabit(LevelDat::build([
-            DimensionName::OVERWORLD->value => LevelDat::compound([
+            DimensionName::OVERWORLD->value => Nbt::compound([
                 "type" => "minecraft:overworld",
                 "generator" => [
                     "type" => "minecraft:noise",
@@ -40,31 +42,5 @@ class DimensionTest extends TestCase
 
         $this->assertNull($biomeSource->getType());
         $this->assertSame("minecraft:overworld", $biomeSource->getPreset()?->getName());
-    }
-
-    /**
-     * @throws Exception
-     */
-    public function testDimensionWithoutGeneratorHasNoSeed(): void
-    {
-        $creabit = new Creabit(LevelDat::build([
-            DimensionName::OVERWORLD->value => LevelDat::compound([
-                "type" => "minecraft:overworld",
-            ]),
-        ]));
-
-        $this->assertNull($creabit->getDimensionByName(DimensionName::OVERWORLD)->getSeed());
-    }
-
-    /**
-     * @throws Exception
-     */
-    public function testDimensionWithoutGeneratorSeedHasNoSeed(): void
-    {
-        $creabit = new Creabit(LevelDat::build([
-            DimensionName::OVERWORLD->value => LevelDat::overworld(),
-        ]));
-
-        $this->assertNull($creabit->getDimensionByName(DimensionName::OVERWORLD)->getSeed());
     }
 }
