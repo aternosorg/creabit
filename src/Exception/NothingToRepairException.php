@@ -3,7 +3,7 @@
 namespace Aternos\Creabit\Exception;
 
 /**
- * Thrown when a level.dat file already contains all dimensions that creabit can repair
+ * Thrown when a level.dat or world_gen_settings.dat file already contains all dimensions that creabit can repair
  */
 class NothingToRepairException extends CreabitException
 {

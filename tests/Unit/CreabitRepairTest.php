@@ -174,6 +174,68 @@ class CreabitRepairTest extends TestCase
     }
 
     /**
+     * Minecraft 26.1 and newer store the dimensions in data/minecraft/world_gen_settings.dat
+     *
+     * @throws Exception
+     */
+    #[TestDox('Repair adds the missing nether and end to world_gen_settings.dat')]
+    public function testRepairAddsMissingDimensionsToWorldGenSettingsDat(): void
+    {
+        $worldGenSettingsDat = LevelDat::buildWorldGenSettingsDat(
+            [DimensionName::OVERWORLD->value => LevelDat::overworld()]
+        );
+
+        $repaired = Nbt::read(new Creabit($worldGenSettingsDat)->repair());
+
+        $dimensions = $repaired->getCompound("data")->getCompound("dimensions");
+        $this->assertSame(
+            [DimensionName::OVERWORLD->value, DimensionName::NETHER->value, DimensionName::END->value],
+            array_keys(iterator_to_array($dimensions))
+        );
+        $this->assertSameTag(LevelDat::nether(), $dimensions->getCompound(DimensionName::NETHER->value));
+        $this->assertSameTag(LevelDat::end(), $dimensions->getCompound(DimensionName::END->value));
+        $this->assertSame(LevelDat::SEED, $repaired->getCompound("data")->getLong("seed")->getValue());
+    }
+
+    /**
+     * The world_gen_settings.dat has "DataVersion" in the root tag instead of in "Data",
+     * the data version of 1.18 leads to a seed in the generator of the added dimensions
+     *
+     * @throws Exception
+     */
+    #[TestDox('Repair of world_gen_settings.dat uses the data version of the root tag')]
+    public function testRepairOfWorldGenSettingsDatUsesTheDataVersionOfTheRootTag(): void
+    {
+        $worldGenSettingsDat = LevelDat::buildWorldGenSettingsDat(
+            [DimensionName::OVERWORLD->value => LevelDat::overworld()],
+            2860
+        );
+
+        $nether = LevelDat::readDimensions(new Creabit($worldGenSettingsDat)->repair())
+            ->getCompound(DimensionName::NETHER->value);
+
+        $this->assertSame(LevelDat::SEED, $nether->getCompound("generator")->getLong("seed")?->getValue());
+    }
+
+    /**
+     * @throws Exception
+     */
+    #[TestDox('Repair throws when nether and end exist in world_gen_settings.dat')]
+    public function testRepairThrowsWhenNetherAndEndExistInWorldGenSettingsDat(): void
+    {
+        $worldGenSettingsDat = LevelDat::buildWorldGenSettingsDat([
+            DimensionName::OVERWORLD->value => LevelDat::overworld(),
+            DimensionName::NETHER->value => LevelDat::nether(),
+            DimensionName::END->value => LevelDat::end(),
+        ]);
+
+        $this->expectException(NothingToRepairException::class);
+        $this->expectExceptionMessage("The world_gen_settings.dat already contains the nether and the end dimension");
+
+        new Creabit($worldGenSettingsDat)->repair();
+    }
+
+    /**
      * @throws Exception
      */
     public function testRepairAddsNetherAndEndToEmptyDimensionList(): void

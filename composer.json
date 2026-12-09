@@ -1,6 +1,6 @@
 {
     "name": "aternos/creabit",
-    "description": "Repairs Minecraft level.dat files with missing nether or end dimensions",
+    "description": "Repairs Minecraft worlds with missing nether or end dimensions in the level.dat or world_gen_settings.dat",
     "type": "library",
     "license": "MIT",
     "require": {

@@ -6,7 +6,7 @@ use Aternos\Creabit\Creabit;
 use Aternos\Creabit\Exception\CreabitException;
 use Aternos\Nbt\Exception\NbtException;
 
-const USAGE = "choose:\n1 argument:\n\t1: path of input file -> output is current dir\n2 arguments:\n\t1: path of input file\n\t2: path of output file\n";
+const USAGE = "choose:\n1 argument:\n\t1: path of input file -> output is new_<input file name> in current dir\n2 arguments:\n\t1: path of input file\n\t2: path of output file\n";
 
 if (!isset($argc)) {
     echo "argc and argv disabled. check php.ini\n";
@@ -65,7 +65,7 @@ try {
 
         case 2:
             $levelRepairer = setup($argv[1]);
-            $writtenBytes = file_put_contents("new_level.dat", $levelRepairer->repair());
+            $writtenBytes = file_put_contents("new_" . basename($argv[1]), $levelRepairer->repair());
             break;
         case 3:
             $levelRepairer = setup($argv[1]);
@@ -92,5 +92,5 @@ try {
 }
 
 if ($writtenBytes === false) {
-    fail("the repaired level.dat cannot be written");
+    fail("the repaired file cannot be written");
 }

@@ -19,8 +19,9 @@ use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Repairs level.dat files that Minecraft servers wrote, see tests/Fixtures/README.md
+ * Repairs level.dat and world_gen_settings.dat files that Minecraft servers wrote, see tests/Fixtures/README.md
  *
+ * Up to 1.21.11 the dimensions are repaired in the level.dat, from 26.1 on in the world_gen_settings.dat.
  * The versions are listed in Fixtures, a new version needs a new folder and an entry there.
  */
 class RealLevelDatTest extends TestCase
@@ -72,11 +73,42 @@ class RealLevelDatTest extends TestCase
         $this->assertSame(array_unique($listed), $listed, "Versions listed more than once in Fixtures");
         $repairable = Fixtures::repairable();
         $this->assertSame(end($repairable), Fixtures::NEWEST_REPAIRABLE, "The newest repairable version in Fixtures");
+        $withDimensionsInLevelDat = Fixtures::NO_SEEDS_IN_DIMENSIONS;
+        $this->assertSame(
+            end($withDimensionsInLevelDat),
+            Fixtures::NEWEST_WITH_DIMENSIONS_IN_LEVEL_DAT,
+            "The newest version with the dimensions in the level.dat in Fixtures"
+        );
+        foreach (Fixtures::WORLD_GEN_SETTINGS_DAT as $version) {
+            $this->assertFileExists(Fixtures::worldGenSettingsDatPath($version), "Fixture of " . $version);
+        }
+    }
+
+    /**
+     * Protects against a level.dat and a world_gen_settings.dat of different worlds or versions in the same folder
+     *
+     * @param string $version
+     * @throws Exception
+     */
+    #[DataProviderExternal(Fixtures::class, "versionsWithWorldGenSettingsDat")]
+    #[TestDox('World_gen_settings.dat of $version has the data version of the level.dat')]
+    public function testWorldGenSettingsDatHasTheDataVersionOfTheLevelDat(string $version): void
+    {
+        $levelDatDataVersion = Nbt::read(Fixtures::content($version))
+            ->getCompound("Data")
+            ->getInt("DataVersion")
+            ->getValue();
+
+        $worldGenSettingsDat = Nbt::read(Fixtures::worldGenSettingsDatContent($version));
+
+        $this->assertSame($levelDatDataVersion, $worldGenSettingsDat->getInt("DataVersion")->getValue());
     }
 
     /**
      * The format in which creabit writes the dimensions depends on "DataVersion",
      * the data version of every repairable fixture must lead to the format of its list in Fixtures
+     *
+     * The level.dat has "DataVersion" in "Data", the world_gen_settings.dat in the root tag.
      *
      * @param string $version
      * @param DimensionFormat $expectedFormat
@@ -89,7 +121,8 @@ class RealLevelDatTest extends TestCase
         DimensionFormat $expectedFormat
     ): void
     {
-        $dataVersion = Nbt::read(Fixtures::content($version))->getCompound("Data")->getInt("DataVersion")->getValue();
+        $root = Nbt::read(Fixtures::contentWithDimensions($version));
+        $dataVersion = ($root->getCompound("Data") ?? $root)->getInt("DataVersion")->getValue();
 
         $this->assertSame($expectedFormat, DimensionFormat::fromDataVersion($dataVersion));
     }
@@ -121,10 +154,10 @@ class RealLevelDatTest extends TestCase
      * @throws Exception
      */
     #[DataProvider("repairableVersionsAndMissingDimensions")]
-    #[TestDox('Repair adds missing dimensions to level.dat of $_dataName')]
+    #[TestDox('Repair adds missing dimensions to fixture of $_dataName')]
     public function testRepairAddsMissingDimensionsToRealLevelDat(string $version, array $missingDimensions): void
     {
-        $broken = LevelDat::withoutDimensions(Fixtures::content($version), $missingDimensions);
+        $broken = LevelDat::withoutDimensions(Fixtures::contentWithDimensions($version), $missingDimensions);
 
         $dimensions = LevelDat::readDimensions(new Creabit($broken)->repair());
 
@@ -143,10 +176,10 @@ class RealLevelDatTest extends TestCase
      * @throws Exception
      */
     #[DataProvider("repairableVersionsAndMissingDimensions")]
-    #[TestDox('Repair keeps everything else in level.dat of $_dataName')]
+    #[TestDox('Repair keeps everything else in fixture of $_dataName')]
     public function testRepairOfRealLevelDatKeepsEverythingElse(string $version, array $missingDimensions): void
     {
-        $broken = LevelDat::withoutDimensions(Fixtures::content($version), $missingDimensions);
+        $broken = LevelDat::withoutDimensions(Fixtures::contentWithDimensions($version), $missingDimensions);
 
         $repaired = Nbt::read(new Creabit($broken)->repair());
         LevelDat::removeDimensions($repaired, $missingDimensions);
@@ -155,7 +188,7 @@ class RealLevelDatTest extends TestCase
     }
 
     /**
-     * The added dimensions must be what Minecraft of the version of the level.dat writes itself,
+     * The added dimensions must be what Minecraft of the version of the fixture writes itself,
      * the versions differ in where they write the seed
      *
      * @param string $version
@@ -163,10 +196,10 @@ class RealLevelDatTest extends TestCase
      * @throws Exception
      */
     #[DataProvider("repairableVersionsAndMissingDimensions")]
-    #[TestDox('Repair adds dimensions as Minecraft writes them to level.dat of $_dataName')]
+    #[TestDox('Repair adds dimensions as Minecraft writes them to fixture of $_dataName')]
     public function testRepairAddsDimensionsAsMinecraftWritesThem(string $version, array $missingDimensions): void
     {
-        $original = Fixtures::content($version);
+        $original = Fixtures::contentWithDimensions($version);
         $broken = LevelDat::withoutDimensions($original, $missingDimensions);
 
         $repairedDimensions = LevelDat::readDimensions(new Creabit($broken)->repair());
@@ -186,11 +219,11 @@ class RealLevelDatTest extends TestCase
      * @throws Exception
      */
     #[DataProviderExternal(Fixtures::class, "repairableVersions")]
-    #[TestDox('Repaired level.dat of $version has nothing left to repair')]
+    #[TestDox('Repaired fixture of $version has nothing left to repair')]
     public function testRepairedRealLevelDatHasNothingLeftToRepair(string $version): void
     {
         $broken = LevelDat::withoutDimensions(
-            Fixtures::content($version),
+            Fixtures::contentWithDimensions($version),
             [DimensionName::NETHER->value, DimensionName::END->value]
         );
         $repaired = new Creabit(new Creabit($broken)->repair());
@@ -205,10 +238,10 @@ class RealLevelDatTest extends TestCase
      * @throws Exception
      */
     #[DataProviderExternal(Fixtures::class, "repairableVersions")]
-    #[TestDox('Level.dat of $version with all dimensions has nothing to repair')]
+    #[TestDox('Fixture of $version with all dimensions has nothing to repair')]
     public function testRealLevelDatWithAllDimensionsHasNothingToRepair(string $version): void
     {
-        $creabit = new Creabit(Fixtures::content($version));
+        $creabit = new Creabit(Fixtures::contentWithDimensions($version));
 
         $this->expectException(NothingToRepairException::class);
 
@@ -235,7 +268,8 @@ class RealLevelDatTest extends TestCase
     }
 
     /**
-     * Minecraft 26.1 and newer store the world generation settings in data/minecraft/world_gen_settings.dat
+     * Minecraft 26.1 and newer store the world generation settings in data/minecraft/world_gen_settings.dat,
+     * the message tells to repair that file instead
      *
      * @param string $version
      * @throws Exception
@@ -250,7 +284,7 @@ class RealLevelDatTest extends TestCase
         $this->expectExceptionMessage(
             'The level.dat has no "WorldGenSettings" compound tag in "Data", '
             . 'Minecraft 26.1 and newer store the world generation settings in data/minecraft/world_gen_settings.dat, '
-            . 'which creabit cannot repair yet'
+            . 'repair that file instead'
         );
 
         new Creabit($levelDat);
