@@ -5,8 +5,10 @@
     "license": "MIT",
     "require": {
         "php": ">=8.4",
-        "aternos/nbt": "^2.0",
-        "ext-readline": "*"
+        "aternos/nbt": "^2.0"
+    },
+    "suggest": {
+        "ext-readline": "Line editing for the question of repair.php whether to overwrite an existing output file"
     },
     "require-dev": {
         "phpunit/phpunit": "^13.4"
@@ -28,6 +30,11 @@
         {
             "name": "Riccardo",
             "email": "riccardo@aternos.org"
+        },
+        {
+            "name": "Paul Vogel",
+            "email": "paul@aternos.org",
+            "role": "Developer"
         }
     ]
 }

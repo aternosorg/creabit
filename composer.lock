@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "559251d77ed9139f19719ebc7e5758a2",
+    "content-hash": "0551537bd96ff4f3f44b275e5b357f44",
     "packages": [
         {
             "name": "aternos/nbt",
@@ -2023,8 +2023,7 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.4",
-        "ext-readline": "*"
+        "php": ">=8.4"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"

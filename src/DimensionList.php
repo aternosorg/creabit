@@ -2,7 +2,7 @@
 
 namespace Aternos\Creabit;
 
-use Aternos\Nbt\Exception\NbtException;
+use Aternos\Creabit\Exception\InvalidLevelDatException;
 use Aternos\Nbt\Tag\CompoundTag;
 use Aternos\Creabit\Enums\DimensionName;
 use Aternos\Creabit\Enums\DimensionType;
@@ -12,14 +12,20 @@ class DimensionList
     /**
      * @var Dimension[]
      */
-    protected array $dimensions;
+    protected array $dimensions = [];
 
     /**
      * @param CompoundTag $tag
+     * @throws InvalidLevelDatException
      */
     public function __construct(CompoundTag $tag)
     {
         foreach ($tag as $tagName => $tagValue) {
+            if (!($tagValue instanceof CompoundTag)) {
+                throw new InvalidLevelDatException(
+                    'The dimension "' . $tagName . '" in "dimensions" of the level.dat is no compound tag'
+                );
+            }
             $dimension = Dimension::newFromTag($tagName, $tagValue);
             $this->dimensions[$tagName] = $dimension;
         }
@@ -40,7 +46,7 @@ class DimensionList
      */
     public function addDimension(Dimension $dimension): void
     {
-        $this->dimensions[] = $dimension;
+        $this->dimensions[$dimension->getName()] = $dimension;
     }
 
     /**
@@ -58,7 +64,7 @@ class DimensionList
     public function getDimensionByType(DimensionType $type): ?Dimension
     {
         foreach ($this->getDimensions() as $dimension) {
-            if ($dimension->getType()->getName() === $type->value) {
+            if ($dimension->getType()?->getName() === $type->value) {
                 return $dimension;
             }
         }
@@ -72,20 +78,5 @@ class DimensionList
     public function getDimensionByName(DimensionName $name): ?Dimension
     {
         return $this->getDimensions()[$name->value] ?? null;
-    }
-
-    /**
-     * Creates "dimensions" tag
-     *
-     * @return CompoundTag
-     * @throws NbtException
-     */
-    public function createTag(): CompoundTag
-    {
-        $tag = new CompoundTag();
-        foreach ($this->getDimensions() as $dimension) {
-            $tag[$dimension->getName()] = $dimension->createTag();
-        }
-        return $tag;
     }
 }

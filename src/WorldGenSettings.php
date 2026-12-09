@@ -2,7 +2,7 @@
 
 namespace Aternos\Creabit;
 
-use Aternos\Nbt\Exception\NbtException;
+use Aternos\Creabit\Exception\InvalidLevelDatException;
 use Aternos\Nbt\Tag\CompoundTag;
 
 class WorldGenSettings
@@ -13,11 +13,20 @@ class WorldGenSettings
 
     /**
      * @param CompoundTag $tag
+     * @throws InvalidLevelDatException
      */
     public function __construct(CompoundTag $tag)
     {
-        $this->seed = new Seed($tag->getLong("seed")->getValue());
-        $this->dimensionList = new DimensionList($tag->getCompound("dimensions"));
+        $seedTag = $tag->getLong("seed");
+        if ($seedTag === null) {
+            throw new InvalidLevelDatException('The level.dat has no "seed" long tag in "WorldGenSettings"');
+        }
+        $dimensionsTag = $tag->getCompound("dimensions");
+        if ($dimensionsTag === null) {
+            throw new InvalidLevelDatException('The level.dat has no "dimensions" compound tag in "WorldGenSettings"');
+        }
+        $this->seed = new Seed($seedTag->getValue());
+        $this->dimensionList = new DimensionList($dimensionsTag);
     }
 
     /**
@@ -34,19 +43,5 @@ class WorldGenSettings
     public function getSeed(): Seed
     {
         return $this->seed;
-    }
-
-    /**
-     * Creates "WorldGenSettings" tag
-     *
-     * @return CompoundTag
-     * @throws NbtException
-     */
-    public function createTag(): CompoundTag
-    {
-        $tag = new CompoundTag();
-        $tag["seed"] = $this->seed->createTag();
-        $tag["dimensions"] = $this->getDimensionList()->createTag();
-        return $tag;
     }
 }

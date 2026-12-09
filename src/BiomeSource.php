@@ -9,11 +9,11 @@ use Aternos\Creabit\Enums\BiomeSourceType;
 
 class BiomeSource
 {
-    protected ?Preset $preset;
+    protected ?Preset $preset = null;
 
-    protected Seed $seed;
+    protected ?Seed $seed = null;
 
-    protected Type $type;
+    protected ?Type $type = null;
 
     /**
      * Overloaded
@@ -31,10 +31,15 @@ class BiomeSource
     public static function newFromTag(CompoundTag $tag): static
     {
         $biomeSource = new static();
-        $biomeSource->type = Type::newFromTag($tag->getString("type"));
+        $type = $tag->getString("type");
+        if ($type !== null) {
+            $biomeSource->type = Type::newFromTag($type);
+        }
 
-        $presetString = $tag->getString("preset");
-        $biomeSource->preset = $presetString ? Preset::newFromTag($presetString) : null;
+        $preset = $tag->getString("preset");
+        if ($preset !== null) {
+            $biomeSource->preset = Preset::newFromTag($preset);
+        }
 
         $seed = $tag->getLong("seed");
         if ($seed !== null) {
@@ -56,12 +61,8 @@ class BiomeSource
     {
         $biomeSource = new static();
         $biomeSource->type = Type::newBiomeSourceType($type);
-        if ($seed !== null) {
-            $biomeSource->seed = $seed;
-        }
-        if ($preset !== null) {
-            $biomeSource->preset = $preset;
-        }
+        $biomeSource->seed = $seed;
+        $biomeSource->preset = $preset;
         return $biomeSource;
     }
 
@@ -74,17 +75,17 @@ class BiomeSource
     }
 
     /**
-     * @return Type
+     * @return Type|null
      */
-    public function getType(): Type
+    public function getType(): ?Type
     {
         return $this->type;
     }
 
     /**
-     * @return Seed
+     * @return Seed|null
      */
-    public function getSeed(): Seed
+    public function getSeed(): ?Seed
     {
         return $this->seed;
     }
@@ -98,11 +99,13 @@ class BiomeSource
     public function createTag(): CompoundTag
     {
         $tag = new CompoundTag();
-        $tag["type"] = $this->getType()->createTag();
-        if (isset($this->seed)) {
+        if ($this->getType() !== null) {
+            $tag["type"] = $this->getType()->createTag();
+        }
+        if ($this->getSeed() !== null) {
             $tag["seed"] = $this->getSeed()->createTag();
         }
-        if (isset($this->preset)) {
+        if ($this->getPreset() !== null) {
             $tag["preset"] = new StringTag()->setValue($this->getPreset()->getName());
         }
         return $tag;

@@ -90,7 +90,7 @@ class LevelDat
      */
     public static function build(array $dimensions): string
     {
-        $root = static::compound([
+        return static::write(static::compound([
             "Data" => [
                 "LevelName" => "Creabit test world",
                 "WorldGenSettings" => [
@@ -98,7 +98,18 @@ class LevelDat
                     "dimensions" => $dimensions,
                 ],
             ],
-        ]);
+        ]));
+    }
+
+    /**
+     * Writes a root tag as the content of a level.dat file
+     *
+     * @param CompoundTag $root
+     * @return string
+     * @throws Exception
+     */
+    public static function write(CompoundTag $root): string
+    {
         $root->setName("");
 
         $writer = new GZipCompressedStringWriter()->setFormat(NbtFormat::JAVA_EDITION);

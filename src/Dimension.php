@@ -172,11 +172,11 @@ class Dimension
     }
 
     /**
-     * @return Seed
+     * @return Seed|null
      */
-    public function getSeed(): Seed
+    public function getSeed(): ?Seed
     {
-        return $this->generator->getSeed();
+        return $this->generator?->getSeed();
     }
 
     /**

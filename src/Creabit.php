@@ -38,19 +38,30 @@ class Creabit
         if (!($tag instanceof CompoundTag)) {
             throw new InvalidLevelDatException("The root tag of the level.dat must be a compound tag, but is a " . $tag->getType()->getName());
         }
+        $dataTag = $tag->getCompound("Data");
+        if ($dataTag === null) {
+            throw new InvalidLevelDatException('The level.dat has no "Data" compound tag');
+        }
         $this->rootTag = $tag;
-        $this->data = new Data($this->rootTag->getCompound("Data"));
+        $this->data = new Data($dataTag);
     }
 
     /**
+     * Adds the tag of a dimension to the "dimensions" tag of the level.dat
+     *
+     * Only the new dimension is written, so the tags of existing dimensions keep fields that creabit does not know,
+     * e.g. the settings of a flat world.
+     *
+     * @param Dimension $dimension
      * @return void
      * @throws NbtException
      */
-    protected function updateDimensionsTag(): void
+    protected function addDimensionTag(Dimension $dimension): void
     {
         $this->rootTag->getCompound("Data")
             ->getCompound("WorldGenSettings")
-            ->set("dimensions", $this->data->getWorldGenSettings()->getDimensionList()->createTag());
+            ->getCompound("dimensions")
+            ->set($dimension->getName(), $dimension->createTag());
     }
 
     /**
@@ -108,13 +119,17 @@ class Creabit
         if ($this->hasDimension(DimensionName::NETHER) && $this->hasDimension(DimensionName::END)){
             throw new NothingToRepairException("The level.dat already contains the nether and the end dimension");
         }
+        $seed = $this->data->getWorldGenSettings()->getSeed();
         if (!$this->hasDimension(DimensionName::NETHER)) {
-            $this->addDimension(Dimension::newNether($this->data->getWorldGenSettings()->getSeed()));
+            $nether = Dimension::newNether($seed);
+            $this->addDimension($nether);
+            $this->addDimensionTag($nether);
         }
         if (!$this->hasDimension(DimensionName::END)) {
-            $this->addDimension(Dimension::newEnd($this->data->getWorldGenSettings()->getSeed()));
+            $end = Dimension::newEnd($seed);
+            $this->addDimension($end);
+            $this->addDimensionTag($end);
         }
-        $this->updateDimensionsTag();
         $writer = new GZipCompressedStringWriter()->setFormat(NbtFormat::JAVA_EDITION);
         $this->rootTag->write($writer);
         return $writer->getStringData();
