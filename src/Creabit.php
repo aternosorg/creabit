@@ -8,6 +8,7 @@ use Aternos\Nbt\IO\Writer\GZipCompressedStringWriter;
 use Aternos\Nbt\NbtFormat;
 use Aternos\Nbt\Tag\CompoundTag;
 use Aternos\Nbt\Tag\Tag;
+use Aternos\Creabit\Enums\DimensionFormat;
 use Aternos\Creabit\Enums\DimensionName;
 use Aternos\Creabit\Enums\DimensionType;
 use Aternos\Creabit\Exception\InvalidLevelDatException;
@@ -120,13 +121,14 @@ class Creabit
             throw new NothingToRepairException("The level.dat already contains the nether and the end dimension");
         }
         $seed = $this->data->getWorldGenSettings()->getSeed();
+        $format = DimensionFormat::fromDataVersion($this->data->getDataVersion());
         if (!$this->hasDimension(DimensionName::NETHER)) {
-            $nether = Dimension::newNether($seed);
+            $nether = Dimension::newNether($seed, $format);
             $this->addDimension($nether);
             $this->addDimensionTag($nether);
         }
         if (!$this->hasDimension(DimensionName::END)) {
-            $end = Dimension::newEnd($seed);
+            $end = Dimension::newEnd($seed, $format);
             $this->addDimension($end);
             $this->addDimensionTag($end);
         }

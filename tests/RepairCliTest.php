@@ -188,4 +188,26 @@ class RepairCliTest extends TestCase
         $this->assertSame("existing", file_get_contents($output));
         $this->assertCount(3, LevelDat::readDimensions(file_get_contents($output . "1")));
     }
+
+    /**
+     * @throws Exception
+     */
+    public function testRepairWritesRealLevelDatOfNewestRepairableVersion(): void
+    {
+        $versions = RealLevelDat::repairableVersions();
+        $version = end($versions);
+        $original = RealLevelDat::content($version);
+        $missingDimensions = [DimensionName::NETHER->value, DimensionName::END->value];
+        $input = $this->directory . "/level.dat";
+        $output = $this->directory . "/repaired.dat";
+        file_put_contents($input, RealLevelDat::withoutDimensions($original, $missingDimensions));
+
+        $result = $this->runRepair([$input, $output]);
+
+        $this->assertSame(0, $result["exitCode"], $result["stderr"]);
+        $this->assertSame(
+            RealLevelDat::typedValues(LevelDat::readDimensions($original)),
+            RealLevelDat::typedValues(LevelDat::readDimensions(file_get_contents($output)))
+        );
+    }
 }
