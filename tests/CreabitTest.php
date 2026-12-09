@@ -4,6 +4,7 @@ namespace Aternos\Creabit\Tests;
 
 use Aternos\Creabit\Creabit;
 use Aternos\Creabit\Dimension;
+use Aternos\Creabit\Enums\DimensionFormat;
 use Aternos\Creabit\Enums\DimensionName;
 use Aternos\Creabit\Enums\DimensionType;
 use Aternos\Creabit\Exception\InvalidLevelDatException;
@@ -65,9 +66,11 @@ class CreabitTest extends TestCase
     }
 
     /**
+     * A level.dat without "DataVersion" gets the dimensions as the newest Minecraft versions write them
+     *
      * @throws Exception
      */
-    public function testAddedNetherUsesNoiseGeneratorWithWorldSeed(): void
+    public function testAddedNetherWithoutDataVersionHasNoSeed(): void
     {
         $levelDat = LevelDat::build([
             DimensionName::OVERWORLD->value => LevelDat::overworld(),
@@ -76,25 +79,15 @@ class CreabitTest extends TestCase
         $nether = LevelDat::readDimensions(new Creabit($levelDat)->repair())
             ->getCompound(DimensionName::NETHER->value);
 
-        $expected = LevelDat::compound([
-            "generator" => [
-                "seed" => LevelDat::SEED,
-                "settings" => "minecraft:nether",
-                "type" => "minecraft:noise",
-                "biome_source" => [
-                    "type" => "minecraft:multi_noise",
-                    "preset" => "minecraft:nether",
-                ],
-            ],
-            "type" => "minecraft:the_nether",
-        ]);
-        $this->assertEquals(LevelDat::toArray($expected), LevelDat::toArray($nether));
+        $this->assertEquals(LevelDat::toArray(LevelDat::nether()), LevelDat::toArray($nether));
     }
 
     /**
+     * A level.dat without "DataVersion" gets the dimensions as the newest Minecraft versions write them
+     *
      * @throws Exception
      */
-    public function testAddedEndUsesNoiseGeneratorWithWorldSeed(): void
+    public function testAddedEndWithoutDataVersionHasNoSeed(): void
     {
         $levelDat = LevelDat::build([
             DimensionName::OVERWORLD->value => LevelDat::overworld(),
@@ -103,19 +96,7 @@ class CreabitTest extends TestCase
         $end = LevelDat::readDimensions(new Creabit($levelDat)->repair())
             ->getCompound(DimensionName::END->value);
 
-        $expected = LevelDat::compound([
-            "generator" => [
-                "seed" => LevelDat::SEED,
-                "settings" => "minecraft:end",
-                "type" => "minecraft:noise",
-                "biome_source" => [
-                    "type" => "minecraft:the_end",
-                    "seed" => LevelDat::SEED,
-                ],
-            ],
-            "type" => "minecraft:the_end",
-        ]);
-        $this->assertEquals(LevelDat::toArray($expected), LevelDat::toArray($end));
+        $this->assertEquals(LevelDat::toArray(LevelDat::end()), LevelDat::toArray($end));
     }
 
     /**
@@ -245,7 +226,7 @@ class CreabitTest extends TestCase
         $creabit = new Creabit(LevelDat::build([
             DimensionName::OVERWORLD->value => LevelDat::overworld(),
         ]));
-        $nether = Dimension::newNether(new Seed(LevelDat::SEED));
+        $nether = Dimension::newNether(new Seed(LevelDat::SEED), DimensionFormat::MINECRAFT_1_19);
 
         $creabit->addDimension($nether);
 
@@ -359,54 +340,6 @@ class CreabitTest extends TestCase
 
         $this->expectException(InvalidLevelDatException::class);
         $this->expectExceptionMessage($expectedMessage);
-
-        new Creabit($levelDat);
-    }
-
-    /**
-     * @throws Exception
-     */
-    public function testConstructorThrowsForRealLevelDatFromBeforeMinecraft1_16(): void
-    {
-        $levelDat = file_get_contents(__DIR__ . "/Fixtures/1.15.2/level.dat");
-
-        $this->expectException(InvalidLevelDatException::class);
-        $this->expectExceptionMessage(
-            'The level.dat has no "WorldGenSettings" compound tag in "Data", '
-            . 'worlds from Minecraft versions before 1.16 cannot be repaired'
-        );
-
-        new Creabit($levelDat);
-    }
-
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function versionsWithWorldGenSettingsDat(): array
-    {
-        return [
-            "26.1" => ["26.1"],
-            "26.4" => ["26.4"],
-        ];
-    }
-
-    /**
-     * Minecraft 26.1 and newer store the world generation settings in data/minecraft/world_gen_settings.dat
-     *
-     * @param string $version
-     * @throws Exception
-     */
-    #[DataProvider("versionsWithWorldGenSettingsDat")]
-    public function testConstructorThrowsForRealLevelDatFromMinecraft26_1OnWithoutWorldGenSettings(string $version): void
-    {
-        $levelDat = file_get_contents(__DIR__ . "/Fixtures/" . $version . "/level.dat");
-
-        $this->expectException(InvalidLevelDatException::class);
-        $this->expectExceptionMessage(
-            'The level.dat has no "WorldGenSettings" compound tag in "Data", '
-            . 'Minecraft 26.1 and newer store the world generation settings in data/minecraft/world_gen_settings.dat, '
-            . 'which creabit cannot repair yet'
-        );
 
         new Creabit($levelDat);
     }

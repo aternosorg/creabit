@@ -5,6 +5,7 @@ namespace Aternos\Creabit;
 use Aternos\Nbt\Exception\NbtException;
 use Aternos\Nbt\Tag\CompoundTag;
 use Aternos\Creabit\Enums\BiomeSourceType;
+use Aternos\Creabit\Enums\DimensionFormat;
 use Aternos\Creabit\Enums\DimensionType;
 use Aternos\Creabit\Enums\GeneratorType;
 use Aternos\Creabit\Enums\SettingsType;
@@ -32,8 +33,9 @@ class Dimension
      * @param GeneratorType $generatorType
      * @param SettingsType $settingsType
      * @param BiomeSourceType $biomeSourceType
-     * @param Seed $seed
+     * @param Seed|null $seed the seed of the generator
      * @param Preset|null $preset
+     * @param Seed|null $biomeSourceSeed the seed of the biome source
      * @return static
      */
     public static function new(
@@ -42,8 +44,9 @@ class Dimension
         GeneratorType   $generatorType,
         SettingsType    $settingsType,
         BiomeSourceType $biomeSourceType,
-        Seed            $seed,
-        ?Preset         $preset = null
+        ?Seed           $seed = null,
+        ?Preset         $preset = null,
+        ?Seed           $biomeSourceSeed = null
     ): static
     {
         $dimension = new static();
@@ -54,7 +57,8 @@ class Dimension
                 $settingsType,
                 $biomeSourceType,
                 $seed,
-                $preset
+                $preset,
+                $biomeSourceSeed
             )
         );
         $dimension->setType(Type::newDimensionType($dimensionType));
@@ -86,10 +90,11 @@ class Dimension
     /**
      * Constructor Nether
      *
-     * @param Seed $seed
+     * @param Seed $seed the seed of the world
+     * @param DimensionFormat $format the format of the Minecraft version of the world
      * @return static
      */
-    public static function newNether(Seed $seed): static
+    public static function newNether(Seed $seed, DimensionFormat $format): static
     {
         return static::new(
             DimensionType::NETHER->value,
@@ -97,18 +102,20 @@ class Dimension
             GeneratorType::NOISE,
             SettingsType::NETHER,
             BiomeSourceType::MULTI_NOISE,
-            $seed,
-            preset: Preset::new("minecraft:nether")
+            $format->writesGeneratorSeed() ? $seed : null,
+            Preset::new("minecraft:nether"),
+            $format->writesBiomeSourceSeed(BiomeSourceType::MULTI_NOISE) ? $seed : null
         );
     }
 
     /**
      * Constructor End
      *
-     * @param Seed $seed
+     * @param Seed $seed the seed of the world
+     * @param DimensionFormat $format the format of the Minecraft version of the world
      * @return static
      */
-    public static function newEnd(Seed $seed): static
+    public static function newEnd(Seed $seed, DimensionFormat $format): static
     {
         return static::new(
             DimensionType::END->value,
@@ -116,7 +123,9 @@ class Dimension
             GeneratorType::NOISE,
             SettingsType::END,
             BiomeSourceType::END,
-            $seed
+            $format->writesGeneratorSeed() ? $seed : null,
+            null,
+            $format->writesBiomeSourceSeed(BiomeSourceType::END) ? $seed : null
         );
     }
 

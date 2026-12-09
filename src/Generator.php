@@ -63,24 +63,25 @@ class Generator
      * @param GeneratorType $generatorType
      * @param SettingsType $settingsType
      * @param BiomeSourceType $biomeSourceType
-     * @param Seed $seed
+     * @param Seed|null $seed the seed of the generator
      * @param Preset|null $preset
+     * @param Seed|null $biomeSourceSeed the seed of the biome source
      * @return static
      */
     public static function new(
         GeneratorType $generatorType,
         SettingsType $settingsType,
         BiomeSourceType $biomeSourceType,
-        Seed $seed,
-        ?Preset $preset = null
+        ?Seed $seed = null,
+        ?Preset $preset = null,
+        ?Seed $biomeSourceSeed = null
     ): static
     {
         $generator = new static();
         $generator->type = Type::newGeneratorType($generatorType);
         $generator->settings = Settings::new($settingsType);
         $generator->seed = $seed;
-        if ($settingsType === SettingsType::NETHER) $seed = null;
-        $generator->biomeSource = BiomeSource::new($biomeSourceType, $seed, $preset);
+        $generator->biomeSource = BiomeSource::new($biomeSourceType, $biomeSourceSeed, $preset);
         return $generator;
     }
 

@@ -14,6 +14,8 @@ class Data
 
     protected WorldGenSettings $worldGenSettings;
 
+    protected ?int $dataVersion;
+
     /**
      * @param CompoundTag $tag
      * @throws InvalidLevelDatException
@@ -28,6 +30,15 @@ class Data
             );
         }
         $this->worldGenSettings = new WorldGenSettings($worldGenSettingsTag);
+        $this->dataVersion = $tag->getInt("DataVersion")?->getValue();
+    }
+
+    /**
+     * @return int|null the "DataVersion" of the level.dat, which identifies the Minecraft version that wrote it
+     */
+    public function getDataVersion(): ?int
+    {
+        return $this->dataVersion;
     }
 
     /**
